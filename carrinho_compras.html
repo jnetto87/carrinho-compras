@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Carrinho de Compras</title>
+<meta name="claude:search" content="Carrinho de compras simples para anotar itens com nome, preço e quantidade. Mostra o subtotal de cada item e o total geral de valor e quantidade da lista. Parece uma lista de compras de mercado, com campos de entrada no topo e os itens adicionados logo abaixo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root{
+    --bg:#f6f5f2;
+    --surface:#ffffff;
+    --border:#e2ded5;
+    --text:#2b2a27;
+    --muted:#7a766c;
+    --accent:#2f6f4f;
+    --accent-ink:#ffffff;
+    --danger:#b5452f;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#17181a;
+      --surface:#202226;
+      --border:#34363b;
+      --text:#eceae4;
+      --muted:#9a968c;
+      --accent:#4caf7d;
+      --accent-ink:#0f1a14;
+      --danger:#e2694f;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#17181a;
+    --surface:#202226;
+    --border:#34363b;
+    --text:#eceae4;
+    --muted:#9a968c;
+    --accent:#4caf7d;
+    --accent-ink:#0f1a14;
+    --danger:#e2694f;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box;}
+  body::before{
+    content:"";
+    position:fixed; inset:0 0 auto; z-index:10;
+    height:env(safe-area-inset-top,0px);
+    background:var(--bg);
+  }
+  html{scroll-padding-top:env(safe-area-inset-top,0px);}
+  body{
+    margin:0;
+    min-height:100%;
+    background:var(--bg);
+    color:var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+  }
+  .wrap{
+    max-width:640px;
+    margin:0 auto;
+    padding:28px 16px 16px;
+  }
+  h1{
+    font-size:1.3rem;
+    font-weight:700;
+    margin:0 0 18px;
+    letter-spacing:-0.01em;
+  }
+  .add-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:14px;
+    margin-bottom:16px;
+  }
+  .row{
+    display:grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  label{
+    display:block;
+    font-size:0.72rem;
+    color:var(--muted);
+    margin-bottom:4px;
+  }
+  input{
+    width:100%;
+    padding:9px 10px;
+    border-radius:9px;
+    border:1px solid var(--border);
+    background:var(--bg);
+    color:var(--text);
+    font-size:0.95rem;
+  }
+  input:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+  }
+  button{
+    font:inherit;
+    cursor:pointer;
+    border:none;
+  }
+  .add-btn{
+    width:100%;
+    padding:11px;
+    border-radius:9px;
+    background:var(--accent);
+    color:var(--accent-ink);
+    font-weight:600;
+    font-size:0.95rem;
+  }
+  .add-btn:active{opacity:0.85;}
+  .tipo-toggle{
+    display:flex;
+    gap:6px;
+    margin-bottom:10px;
+  }
+  .tipo-btn{
+    flex:1;
+    padding:8px;
+    border-radius:9px;
+    border:1px solid var(--border);
+    background:var(--bg);
+    color:var(--muted);
+    font-size:0.85rem;
+    font-weight:600;
+  }
+  .tipo-btn.active{
+    background:var(--accent);
+    color:var(--accent-ink);
+    border-color:var(--accent);
+  }
+  ul.items{
+    list-style:none;
+    margin:0 0 16px;
+    padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .swipe-hint{
+    font-size:0.78rem;
+    color:var(--muted);
+    margin:0 0 8px;
+  }
+  .item{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:11px 12px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    touch-action: pan-y;
+    user-select:none;
+  }
+  .item .info{
+    min-width:0;
+  }
+  .item .name{
+    font-weight:600;
+    font-size:0.95rem;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .item .detail{
+    font-size:0.8rem;
+    color:var(--muted);
+    margin-top:2px;
+  }
+  .item .right{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-shrink:0;
+  }
+  .item .subtotal{
+    font-weight:700;
+    font-size:0.95rem;
+    white-space:nowrap;
+  }
+  .del{
+    background:transparent;
+    color:var(--danger);
+    font-size:1.1rem;
+    line-height:1;
+    padding:4px 6px;
+    border-radius:6px;
+  }
+  .del:active{opacity:0.6;}
+  .edit-icon{
+    background:transparent;
+    color:var(--muted);
+    font-size:1rem;
+    line-height:1;
+    padding:4px 6px;
+    border-radius:6px;
+  }
+  .edit-icon:active{opacity:0.6;}
+  .badge-kg{
+    font-size:0.68rem;
+    color:var(--muted);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:1px 5px;
+    margin-left:6px;
+  }
+  .edit-row{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    width:100%;
+  }
+  .edit-fields{
+    display:grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap:8px;
+  }
+  .edit-actions{
+    display:flex;
+    gap:8px;
+  }
+  .edit-actions button{
+    flex:1;
+    padding:8px;
+    border-radius:9px;
+    font-size:0.85rem;
+    font-weight:600;
+  }
+  .save-btn{
+    background:var(--accent);
+    color:var(--accent-ink);
+  }
+  .cancel-btn{
+    background:var(--bg);
+    color:var(--muted);
+    border:1px solid var(--border);
+  }
+  .empty{
+    text-align:center;
+    color:var(--muted);
+    font-size:0.9rem;
+    padding:22px 0;
+  }
+  .totals{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:14px 16px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+  }
+  .totals .label{
+    font-size:0.78rem;
+    color:var(--muted);
+  }
+  .totals .qty{
+    font-size:1rem;
+    font-weight:600;
+    margin-top:2px;
+  }
+  .totals .value{
+    font-size:1.5rem;
+    font-weight:700;
+    margin-top:2px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Carrinho de compras</h1>
+
+  <div class="add-card">
+    <div class="tipo-toggle">
+      <button type="button" class="tipo-btn active" id="tipo-un" data-tipo="un">Unidade</button>
+      <button type="button" class="tipo-btn" id="tipo-kg" data-tipo="kg">Kg</button>
+    </div>
+    <div class="row">
+      <div>
+        <label for="f-nome">Nome</label>
+        <input id="f-nome" type="text" placeholder="Ex: Arroz" autocomplete="off">
+      </div>
+      <div>
+        <label for="f-preco" id="f-preco-label">Preço (R$)</label>
+        <input id="f-preco" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+      </div>
+      <div>
+        <label for="f-qtd" id="f-qtd-label">Qtd.</label>
+        <input id="f-qtd" type="number" inputmode="numeric" step="1" min="1" value="1">
+      </div>
+    </div>
+    <button class="add-btn" id="btn-add">+ Adicionar item</button>
+  </div>
+
+  <p class="swipe-hint">Deslize um item: → adiciona 1 unidade, ← remove 1 unidade</p>
+  <ul class="items" id="lista"></ul>
+
+  <div class="totals">
+    <div>
+      <div class="label">Qtd. total de itens</div>
+      <div class="qty" id="total-qtd">0</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="label">Valor total</div>
+      <div class="value" id="total-valor">R$ 0,00</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let itens = [];
+let editingIndex = null;
+let tipoAtual = "un";
+const STORAGE_KEY = "carrinho-itens";
+
+function fmt(n){
+  return n.toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
+}
+
+function salvar(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(itens));
+  }catch(e){
+    // segue sem persistir
+  }
+}
+
+function carregar(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    itens = raw ? JSON.parse(raw) : [];
+  }catch(e){
+    itens = [];
+  }
+  render();
+}
+
+function render(){
+  const lista = document.getElementById("lista");
+  lista.innerHTML = "";
+  if(itens.length === 0){
+    lista.innerHTML = '<li class="empty">Nenhum item ainda. Adicione o primeiro acima.</li>';
+  }
+  let totalValor = 0;
+  let totalUn = 0;
+  let totalKg = 0;
+  itens.forEach((it, idx) => {
+    const subtotal = it.preco * it.qtd;
+    totalValor += subtotal;
+    if(it.tipo === "kg"){
+      totalKg += it.qtd;
+    } else {
+      totalUn += it.qtd;
+    }
+    const li = document.createElement("li");
+    li.className = "item";
+
+    if(editingIndex === idx){
+      li.innerHTML = `
+        <div class="edit-row">
+          <div class="edit-fields">
+            <input class="e-nome" type="text" value="${escapeAttr(it.nome)}">
+            <input class="e-preco" type="number" step="0.01" min="0" value="${it.preco}">
+            <input class="e-qtd" type="number" step="${it.tipo === 'kg' ? '0.001' : '1'}" min="${it.tipo === 'kg' ? '0.001' : '1'}" value="${it.qtd}">
+          </div>
+          <div class="edit-actions">
+            <button class="save-btn" data-idx="${idx}">Salvar</button>
+            <button class="cancel-btn" data-idx="${idx}">Cancelar</button>
+          </div>
+        </div>
+      `;
+      lista.appendChild(li);
+      return;
+    }
+
+    const detalhe = it.tipo === "kg"
+      ? `${it.qtd.toLocaleString("pt-BR", {minimumFractionDigits:3, maximumFractionDigits:3})} kg × ${fmt(it.preco)}/kg`
+      : `${it.qtd} × ${fmt(it.preco)}`;
+
+    li.innerHTML = `
+      <div class="info">
+        <div class="name">${escapeHtml(it.nome)}${it.tipo === "kg" ? '<span class="badge-kg">kg</span>' : ''}</div>
+        <div class="detail">${detalhe}</div>
+      </div>
+      <div class="right">
+        <div class="subtotal">${fmt(subtotal)}</div>
+        <button class="edit-icon" data-idx="${idx}" aria-label="Editar">✏️</button>
+        <button class="del" data-idx="${idx}" aria-label="Remover">✕</button>
+      </div>
+    `;
+    lista.appendChild(li);
+    if(it.tipo !== "kg"){
+      attachSwipe(li, idx);
+    }
+  });
+
+  const totalQtdEl = document.getElementById("total-qtd");
+  if(totalUn > 0 && totalKg > 0){
+    totalQtdEl.textContent = `${totalUn} un + ${totalKg.toLocaleString("pt-BR", {minimumFractionDigits:3, maximumFractionDigits:3})} kg`;
+  } else if(totalKg > 0){
+    totalQtdEl.textContent = `${totalKg.toLocaleString("pt-BR", {minimumFractionDigits:3, maximumFractionDigits:3})} kg`;
+  } else {
+    totalQtdEl.textContent = totalUn;
+  }
+  document.getElementById("total-valor").textContent = fmt(totalValor);
+
+  lista.querySelectorAll(".del").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const i = Number(btn.dataset.idx);
+      itens.splice(i, 1);
+      if(editingIndex === i) editingIndex = null;
+      salvar();
+      render();
+    });
+  });
+
+  lista.querySelectorAll(".edit-icon").forEach(btn => {
+    btn.addEventListener("click", () => {
+      editingIndex = Number(btn.dataset.idx);
+      render();
+    });
+  });
+
+  lista.querySelectorAll(".save-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.idx);
+      const row = btn.closest(".edit-row");
+      const nome = row.querySelector(".e-nome").value.trim();
+      const preco = parseFloat(row.querySelector(".e-preco").value);
+      const qtd = parseFloat(row.querySelector(".e-qtd").value);
+      if(!nome || isNaN(preco) || preco < 0 || isNaN(qtd) || qtd <= 0){
+        return;
+      }
+      itens[idx].nome = nome;
+      itens[idx].preco = preco;
+      itens[idx].qtd = qtd;
+      editingIndex = null;
+      salvar();
+      render();
+    });
+  });
+
+  lista.querySelectorAll(".cancel-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      editingIndex = null;
+      render();
+    });
+  });
+}
+
+function escapeHtml(s){
+  const d = document.createElement("div");
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function escapeAttr(s){
+  return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function atualizarCamposTipo(){
+  const qtdEl = document.getElementById("f-qtd");
+  const qtdLabel = document.getElementById("f-qtd-label");
+  const precoLabel = document.getElementById("f-preco-label");
+  if(tipoAtual === "kg"){
+    qtdEl.step = "0.001";
+    qtdEl.min = "0.001";
+    qtdEl.value = "1";
+    qtdEl.placeholder = "0,000";
+    qtdLabel.textContent = "Peso (kg)";
+    precoLabel.textContent = "Preço (R$/kg)";
+  } else {
+    qtdEl.step = "1";
+    qtdEl.min = "1";
+    qtdEl.value = "1";
+    qtdEl.placeholder = "";
+    qtdLabel.textContent = "Qtd.";
+    precoLabel.textContent = "Preço (R$)";
+  }
+}
+
+document.getElementById("tipo-un").addEventListener("click", () => {
+  tipoAtual = "un";
+  document.getElementById("tipo-un").classList.add("active");
+  document.getElementById("tipo-kg").classList.remove("active");
+  atualizarCamposTipo();
+});
+
+document.getElementById("tipo-kg").addEventListener("click", () => {
+  tipoAtual = "kg";
+  document.getElementById("tipo-kg").classList.add("active");
+  document.getElementById("tipo-un").classList.remove("active");
+  atualizarCamposTipo();
+});
+
+function incrementQty(idx){
+  if(!itens[idx]) return;
+  itens[idx].qtd += 1;
+  salvar();
+  render();
+}
+
+function decrementQty(idx){
+  if(!itens[idx]) return;
+  itens[idx].qtd -= 1;
+  if(itens[idx].qtd <= 0){
+    itens.splice(idx, 1);
+  }
+  salvar();
+  render();
+}
+
+function attachSwipe(el, idx){
+  const threshold = 70;
+  let startX = 0;
+  let deltaX = 0;
+  let dragging = false;
+
+  const onDown = (e) => {
+    dragging = true;
+    startX = e.clientX;
+    el.style.transition = "none";
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+  };
+  const onMove = (e) => {
+    if(!dragging) return;
+    deltaX = e.clientX - startX;
+    el.style.transform = `translateX(${deltaX}px)`;
+    if(deltaX > 20){
+      el.style.background = "color-mix(in srgb, var(--accent) 18%, var(--surface))";
+    } else if(deltaX < -20){
+      el.style.background = "color-mix(in srgb, var(--danger) 18%, var(--surface))";
+    } else {
+      el.style.background = "";
+    }
+  };
+  const onUp = (e) => {
+    if(!dragging) return;
+    dragging = false;
+    el.style.transition = "transform 0.2s ease, background 0.2s ease";
+    el.style.transform = "translateX(0)";
+    el.style.background = "";
+    if(deltaX > threshold){
+      incrementQty(idx);
+    } else if(deltaX < -threshold){
+      decrementQty(idx);
+    }
+    deltaX = 0;
+    try{ el.releasePointerCapture(e.pointerId); }catch(err){}
+  };
+
+  el.addEventListener("pointerdown", onDown);
+  el.addEventListener("pointermove", onMove);
+  el.addEventListener("pointerup", onUp);
+  el.addEventListener("pointercancel", onUp);
+  el.addEventListener("pointerleave", onUp);
+}
+
+document.getElementById("btn-add").addEventListener("click", () => {
+  const nomeEl = document.getElementById("f-nome");
+  const precoEl = document.getElementById("f-preco");
+  const qtdEl = document.getElementById("f-qtd");
+
+  const nome = nomeEl.value.trim();
+  const preco = parseFloat(precoEl.value);
+  const qtd = parseFloat(qtdEl.value);
+
+  if(!nome || isNaN(preco) || preco < 0 || isNaN(qtd) || qtd <= 0){
+    nomeEl.focus();
+    return;
+  }
+
+  itens.push({nome, preco, qtd, tipo: tipoAtual});
+  salvar();
+  render();
+
+  nomeEl.value = "";
+  precoEl.value = "";
+  qtdEl.value = "1";
+  nomeEl.focus();
+});
+
+carregar();
+</script>
+</body>
+</html>
