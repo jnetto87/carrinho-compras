@@ -13,44 +13,58 @@
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
   <link rel="icon"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2317181a'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='26' font-weight='bold' fill='%234caf7d' text-anchor='middle'%3EJN.%3C/text%3E%3C/svg%3E">
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23160a2e'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='26' font-weight='bold' fill='%23ff5da2' text-anchor='middle'%3EJN.%3C/text%3E%3C/svg%3E">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
   <style>
     :root {
-      --bg: #f6f5f2;
+      --bg: #faf3ec;
       --surface: #ffffff;
-      --border: #e2ded5;
-      --text: #2b2a27;
-      --muted: #7a766c;
-      --accent: #2f6f4f;
+      --border: #f0ddcf;
+      --text: #2a1430;
+      --muted: #8a7386;
+      --accent: #e63e8f;
+      --accent-2: #ff7a45;
+      --accent-3: #00b8c9;
+      --gradiente: linear-gradient(92deg, #7b2ff7 0%, #e63e8f 52%, #ff7a45 100%);
       --accent-ink: #ffffff;
-      --danger: #b5452f;
+      --danger: #d63a2f;
       color-scheme: light;
     }
 
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg: #17181a;
-        --surface: #202226;
-        --border: #34363b;
-        --text: #eceae4;
-        --muted: #9a968c;
-        --accent: #4caf7d;
-        --accent-ink: #0f1a14;
-        --danger: #e2694f;
+        --bg: #160a2e;
+        --surface: #22113f;
+        --border: #3b2566;
+        --text: #f5efff;
+        --muted: #b8a8d9;
+        --accent: #ff5da2;
+        --accent-2: #ff8a5c;
+        --accent-3: #2fd8e8;
+        --gradiente: linear-gradient(92deg, #8b3dff 0%, #ff5da2 52%, #ff8a5c 100%);
+        --accent-ink: #ffffff;
+        --danger: #ff6b5e;
         color-scheme: dark;
       }
     }
 
     :root[data-theme="dark"] {
-      --bg: #17181a;
-      --surface: #202226;
-      --border: #34363b;
-      --text: #eceae4;
-      --muted: #9a968c;
-      --accent: #4caf7d;
-      --accent-ink: #0f1a14;
-      --danger: #e2694f;
+      --bg: #160a2e;
+      --surface: #22113f;
+      --border: #3b2566;
+      --text: #f5efff;
+      --muted: #b8a8d9;
+      --accent: #ff5da2;
+      --accent-2: #ff8a5c;
+      --accent-3: #2fd8e8;
+      --gradiente: linear-gradient(92deg, #8b3dff 0%, #ff5da2 52%, #ff8a5c 100%);
+      --accent-ink: #ffffff;
+      --danger: #ff6b5e;
       color-scheme: dark;
     }
 
@@ -76,7 +90,7 @@
       min-height: 100%;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       padding-top: env(safe-area-inset-top, 0px);
       padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 110px);
     }
@@ -88,7 +102,8 @@
     }
 
     h1 {
-      font-size: 1.3rem;
+      font-family: "Sora", "Inter", sans-serif;
+      font-size: 1.45rem;
       font-weight: 700;
       margin: 0 0 18px;
       letter-spacing: -0.01em;
@@ -474,7 +489,7 @@
       margin-top: 10px;
       padding: 9px;
       border-radius: 9px;
-      background: var(--accent);
+      background: var(--gradiente);
       color: var(--accent-ink);
       font-weight: 600;
       font-size: 0.88rem;
@@ -834,6 +849,26 @@
       return `🛒 ${compra.nome || "Lista"} - ${data}\n${linhas.join("\n")}\n\nTotal: ${fmt(compra.total)}`;
     }
 
+    // Copia com fallback: navigator.clipboard falha fora de contexto seguro
+    // e em alguns navegadores internos (WhatsApp/Instagram).
+    async function copiarTexto(texto) {
+      try {
+        await navigator.clipboard.writeText(texto);
+        return true;
+      } catch (err) {
+        const area = document.createElement("textarea");
+        area.value = texto;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        let ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        area.remove();
+        return ok;
+      }
+    }
+
     function renderHistorico() {
       podarHistorico();
       const box = document.getElementById("historico");
@@ -864,12 +899,8 @@
         });
         div.querySelector(".btn-copiar").addEventListener("click", async (e) => {
           e.stopPropagation();
-          try {
-            await navigator.clipboard.writeText(textoDaCompra(compra));
-            mostrarToast("Lista copiada.", false);
-          } catch (err) {
-            mostrarToast("Não consegui copiar neste aparelho.", false);
-          }
+          const ok = await copiarTexto(textoDaCompra(compra));
+          mostrarToast(ok ? "Lista copiada." : "Não consegui copiar neste aparelho.", false);
         });
         box.appendChild(div);
       });
